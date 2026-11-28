@@ -1,0 +1,16 @@
+# Exports et caches locaux
+rblx/
+*.rbxlx
+*.rbxmx
+*.rbxl
+*.rbxm
+ussi_cache/
+
+# Sorties de build / docs (Moonwave)
+build/
+docs/
+
+# Divers
+test.luau
+.vscode/
+__pycache__/

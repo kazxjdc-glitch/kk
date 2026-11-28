@@ -1,0 +1,43 @@
+title = "kazxdig"
+
+[home]
+enabled = true
+bannerImage = "logo.png"
+
+[docusaurus]
+favicon = "favicon.png"
+tagline = "Extraction de place Roblox vers .rbxlx / .rbxmx, écriture dans C:\\rblx."
+
+
+[[navbar.items]]
+href = "https://github.com/kazxdev/kazx-dig"
+label = "GitHub"
+position = "right"
+
+[[navbar.items]]
+href = "https://github.com/kazxdev/kazx-dig/issues"
+label = "Issues"
+position = "right"
+
+[[navbar.items]]
+href = "https://discord.gg/akilaleaks"
+label = "Discord"
+position = "right"
+
+[navbar.logo]
+src = "favicon.png"
+
+[[footer.links]]
+href = "https://github.com/kazxdev/kazx-dig"
+label = "GitHub"
+[[footer.links]]
+href = "https://github.com/kazxdev/kazx-dig/issues"
+label = "Issues"
+[[footer.links]]
+href = "https://discord.gg/akilaleaks"
+label = "Discord"
+
+[footer.logo]
+src = "favicon.png"
+width = 50
+height = 50

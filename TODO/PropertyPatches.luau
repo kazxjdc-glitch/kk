@@ -1,0 +1,7 @@
+-- TODO
+-- https://github.com/Dekkonot/rbx-instance-serializer/blob/master/src/API.lua#L19
+-- Roblox-File-Format : plugins de generation des patchs de proprietes (dossier Plugins/)
+-- https://github.com/rojo-rbx/rbx-dom/blob/master/rbx_dom_lua/src/customProperties.lua
+-- * https://github.com/rojo-rbx/rbx-dom/tree/master/patches
+-- Also search Full Data for "XML", "Internal", "Serialize"
+-- PropertyPatchesProbe
