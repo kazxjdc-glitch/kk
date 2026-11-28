@@ -1,26 +1,40 @@
 -- https://github.com/kazxdev/kazx-dig
 
-local Params = {
-	RepoURL = "https://raw.githubusercontent.com/rbxlx/SomeHub/main/",
-	UMF = "UniversalMethodFinder",
-}
-local finder, globalcontainer = loadstring(game:HttpGet(Params.RepoURL .. Params.UMF .. ".luau", true), Params.UMF)()
+-- Mapping direct des globals UNC (compatible Xeno, Synapse X, KRNL, etc.)
+-- Remplace le UniversalMethodFinder qui crash sur certains exécuteurs
+local globalcontainer = {}
+do
+	local env = getfenv and getfenv() or getgenv and getgenv() or _G
+	local genv = getgenv and getgenv() or env
 
-finder({
-	-- readbinarystring = 'string.find(...,"bin",nil,true)', -- ! Could match some unwanted stuff
-	decompile = '(string.find(...,"decomp",nil,true) and string.sub(...,#...) ~= "s") or string.find(...,"assembl",nil,true)',
-	gethiddenproperties = 'string.find(...,"get",nil,true) and string.find(...,"h",nil,true) and string.find(...,"prop",nil,true) and string.sub(...,#...) == "s"',
-	gethiddenproperty = 'string.find(...,"get",nil,true) and string.find(...,"h",nil,true) and string.find(...,"prop",nil,true) and string.sub(...,#...) ~= "s"',
-	gethui = 'string.find(...,"get",nil,true) and string.find(...,"h",nil,true) and string.find(...,"ui",nil,true)',
-	getnilinstances = 'string.find(...,"nil",nil,true)', -- ! Could match some unwanted stuff
-	getproperties = 'string.find(...,"get",nil,true) and string.find(...,"prop",nil,true) and string.sub(...,#...) == "s"',
-	getscriptbytecode = 'string.find(...,"get",nil,true) and string.find(...,"bytecode",nil,true)',
-	getspecialinfo = 'string.find(...,"get",nil,true) and string.find(...,"spec",nil,true)',
-	protectgui = 'string.find(...,"protect",nil,true) and string.find(...,"ui",nil,true) and not string.find(...,"un",nil,true)',
-	request = 'string.find(...,"request",nil,true) and not string.find(...,"internal",nil,true)',
-	sethiddenproperty = 'string.find(...,"set",nil,true) and string.find(...,"h",nil,true) and string.find(...,"prop",nil,true) and string.sub(...,#...) ~= "s"',
-	writefile = 'string.find(...,"file",nil,true) and string.find(...,"write",nil,true)',
-}, true)
+	-- Fonctions critiques — noms UNC standard
+	local candidates = {
+		decompile        = { "decompile", "decomp" },
+		gethiddenproperty  = { "gethiddenproperty" },
+		gethiddenproperties = { "gethiddenproperties", "getallhiddenproperties" },
+		sethiddenproperty  = { "sethiddenproperty" },
+		getnilinstances    = { "getnilinstances" },
+		getproperties      = { "getproperties" },
+		getspecialinfo     = { "getspecialinfo" },
+		getscriptbytecode  = { "getscriptbytecode" },
+		writefile          = { "writefile" },
+		readfile           = { "readfile" },
+		makefolder         = { "makefolder" },
+		delfile            = { "delfile", "removefile" },
+		gethui             = { "gethui" },
+		protectgui         = { "protectgui", "protect_gui" },
+		request            = { "request", "http_request", "syn_request" },
+	}
+
+	for key, names in candidates do
+		for _, name in names do
+			if genv[name] then
+				globalcontainer[key] = genv[name]
+				break
+			end
+		end
+	end
+end
 
 local decompile = globalcontainer.decompile
 local gethiddenproperty = globalcontainer.gethiddenproperty
@@ -101,12 +115,58 @@ do
 
 		table.freeze(bit32)
 	end
-	local Base64_Encode_Buffer = loadstring(
-		game:HttpGet("https://raw.githubusercontent.com/Reselim/Base64/master/Base64.lua", true),
-		"Base64"
-	)().encode
-	Base64_Encode = function(raw) -- ? Reselim broke all scripts that rely on their Base64 Implementation because they changed to buffers from strings (both as input & output)
-		return raw == "" and raw or buffer.tostring(Base64_Encode_Buffer(buffer.fromstring(raw)))
+	-- Base64 inliné (Reselim/Base64) — plus de HttpGet bloquant au startup
+	local lookupValueToCharacter = buffer.create(64)
+	local lookupCharacterToValue = buffer.create(256)
+	do
+		local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		local pad = string.byte("=")
+		for index = 1, 64 do
+			local value = index - 1
+			local character = string.byte(alphabet, index)
+			buffer.writeu8(lookupValueToCharacter, value, character)
+			buffer.writeu8(lookupCharacterToValue, character, value)
+		end
+	end
+	local function b64encode(input)
+		local inputLength = buffer.len(input)
+		local inputChunks = math.ceil(inputLength / 3)
+		local outputLength = inputChunks * 4
+		local output = buffer.create(outputLength)
+		for chunkIndex = 1, inputChunks - 1 do
+			local inputIndex = (chunkIndex - 1) * 3
+			local outputIndex = (chunkIndex - 1) * 4
+			local chunk = bit32.byteswap(buffer.readu32(input, inputIndex))
+			buffer.writeu8(output, outputIndex,     buffer.readu8(lookupValueToCharacter, bit32.rshift(chunk, 26)))
+			buffer.writeu8(output, outputIndex + 1, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 20), 63)))
+			buffer.writeu8(output, outputIndex + 2, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 14), 63)))
+			buffer.writeu8(output, outputIndex + 3, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 8),  63)))
+		end
+		local rem = inputLength % 3
+		local pad_b = string.byte("=")
+		if rem == 1 then
+			local chunk = buffer.readu8(input, inputLength - 1)
+			buffer.writeu8(output, outputLength - 4, buffer.readu8(lookupValueToCharacter, bit32.rshift(chunk, 2)))
+			buffer.writeu8(output, outputLength - 3, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.lshift(chunk, 4), 63)))
+			buffer.writeu8(output, outputLength - 2, pad_b)
+			buffer.writeu8(output, outputLength - 1, pad_b)
+		elseif rem == 2 then
+			local chunk = bit32.bor(bit32.lshift(buffer.readu8(input, inputLength - 2), 8), buffer.readu8(input, inputLength - 1))
+			buffer.writeu8(output, outputLength - 4, buffer.readu8(lookupValueToCharacter, bit32.rshift(chunk, 10)))
+			buffer.writeu8(output, outputLength - 3, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 4), 63)))
+			buffer.writeu8(output, outputLength - 2, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.lshift(chunk, 2), 63)))
+			buffer.writeu8(output, outputLength - 1, pad_b)
+		elseif rem == 0 and inputLength ~= 0 then
+			local chunk = bit32.bor(bit32.lshift(buffer.readu8(input, inputLength - 3), 16), bit32.lshift(buffer.readu8(input, inputLength - 2), 8), buffer.readu8(input, inputLength - 1))
+			buffer.writeu8(output, outputLength - 4, buffer.readu8(lookupValueToCharacter, bit32.rshift(chunk, 18)))
+			buffer.writeu8(output, outputLength - 3, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 12), 63)))
+			buffer.writeu8(output, outputLength - 2, buffer.readu8(lookupValueToCharacter, bit32.band(bit32.rshift(chunk, 6),  63)))
+			buffer.writeu8(output, outputLength - 1, buffer.readu8(lookupValueToCharacter, bit32.band(chunk, 63)))
+		end
+		return output
+	end
+	Base64_Encode = function(raw)
+		return raw == "" and raw or buffer.tostring(b64encode(buffer.fromstring(raw)))
 	end
 end
 
