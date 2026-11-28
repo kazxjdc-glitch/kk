@@ -1,4 +1,3 @@
---!native
 -- https://github.com/kazxdev/kazx-dig
 
 local Params = {

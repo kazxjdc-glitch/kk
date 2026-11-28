@@ -1,5 +1,4 @@
---!native
--- https://github.com/kazxjdc-glitch/kk
+-- https://github.com/kazxdev/kazx-dig
 
 local Params = {
 	RepoURL = "https://raw.githubusercontent.com/rbxlx/SomeHub/main/",
@@ -254,9 +253,15 @@ Descriptors = {
 		return "<![CDATA[" .. raw .. "]]>"
 	end,
 	__ENUM = function(raw)
+		if type(raw) == "number" then
+			return raw, "token" -- exécuteur retourne l'int brut au lieu d'un EnumItem
+		end
 		return raw and raw.Value or 0, "token"
 	end,
 	__ENUMNAME = function(raw)
+		if type(raw) == "number" then
+			return tostring(raw) -- exécuteur retourne l'int brut au lieu d'un EnumItem
+		end
 		return raw and raw.Name or ""
 	end,
 	__EXTREMIFY = function(raw)
@@ -1731,7 +1736,7 @@ local function synsaveinstance(CustomOptions)
 											value = ldecompile(instance)
 										end
 									end
-									value = "-- Saved using kazxdig https://github.com/kazxjdc-glitch/kk\n\n"
+									value = "-- Saved using kazxdig https://github.com/kazxdev/kazx-dig\n\n"
 										.. value
 								end
 
