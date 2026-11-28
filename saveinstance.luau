@@ -1,5 +1,5 @@
 --!native
--- https://github.com/kazxdev/kazx-dig
+-- https://github.com/kazxjdc-glitch/kk
 
 local Params = {
 	RepoURL = "https://raw.githubusercontent.com/rbxlx/SomeHub/main/",
@@ -1731,7 +1731,7 @@ local function synsaveinstance(CustomOptions)
 											value = ldecompile(instance)
 										end
 									end
-									value = "-- Saved using kazxdig https://github.com/kazxdev/kazx-dig\n\n"
+									value = "-- Saved using kazxdig https://github.com/kazxjdc-glitch/kk\n\n"
 										.. value
 								end
 
